@@ -8,22 +8,25 @@
 </head>
 <body class="display">
   <div class="clock" id="clock">--:--</div>
-  <button class="close-btn" id="close-btn" aria-label="Close">&times;</button>
+  <button class="corner-btn" id="pause-btn" aria-label="Pause">&#10074;&#10074;</button>
 
   <div class="main-layout">
-    <div class="hr-panel">
-      <div class="heart-rate" id="heart-rate">
-        <span class="hr-icon">&#9829;</span>
-        <span id="hr-value">--</span>
-        <span class="hr-unit">bpm</span>
-      </div>
-      <canvas id="hr-graph" class="hr-graph"></canvas>
-    </div>
-
     <div class="display-grid">
       <div class="phase-label" id="phase-label" hidden></div>
       <div class="timer" id="timer">00:00</div>
       <div class="round-info" id="round-info" hidden></div>
+    </div>
+
+    <div class="hr-panel">
+      <div class="hr-value-block">
+        <div class="heart-rate" id="heart-rate">
+          <span class="hr-icon">&#9829;</span>
+          <span id="hr-value">--</span>
+          <span class="hr-unit">bpm</span>
+        </div>
+        <div class="max-hr" id="max-hr">MAX HR --</div>
+      </div>
+      <canvas id="hr-graph" class="hr-graph"></canvas>
     </div>
   </div>
 
@@ -52,6 +55,8 @@
         timerEl.textContent = formatSeconds(t.seconds);
         document.getElementById("hr-value").textContent =
           data.heart_rate != null ? data.heart_rate : "--";
+        document.getElementById("max-hr").textContent =
+          `MAX HR ${data.max_heart_rate != null ? data.max_heart_rate : "--"}`;
 
         maybeBeep(t);
         maybeBeepHr(data.hr_zone);
@@ -80,7 +85,7 @@
       }
     );
 
-    document.getElementById("close-btn").onclick = () => send({ action: "quit_kiosk" });
+    document.getElementById("pause-btn").onclick = () => send({ action: "pause" });
   </script>
 </body>
 </html>

@@ -13,13 +13,12 @@ followed by a rest period (round duration, rest duration, and round count are
 all set from the admin page). The final round has no trailing rest — the
 timer finishes as soon as the last round's work period ends.
 
-- `/` — fullscreen kiosk display: clock, timer, and (on the left) the live
-  BPM next to a real-time graph of the last 60 seconds of heart rate, with
-  reference lines at each zone threshold. A small close (×) button sits in
-  the top-right corner for touchscreen/mouse use — it only actually closes
-  the browser when clicked from the Pi itself, so the same page viewed
-  remotely from another device on the LAN won't close someone else's
-  kiosk.
+- `/` — fullscreen kiosk display: clock (top-left) and a small Pause button
+  (top-right, for touchscreen/mouse use — pauses whichever timer is
+  running) above a top-center timer, with the live BPM and a real-time
+  60-second heart-rate graph (with reference lines at each zone threshold)
+  below that, plus a running "MAX HR" for the session just under the live
+  number.
 - `/admin` — reachable from any device on the same LAN via the Pi's IP
   address. No login — anyone on the LAN can control the timer. Split into
   three tabs:

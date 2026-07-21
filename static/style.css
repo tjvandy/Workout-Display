@@ -16,6 +16,15 @@
   box-sizing: border-box;
 }
 
+/* The HTML `hidden` attribute only maps to `display: none` via the
+   browser's default stylesheet, which loses to any author rule on the
+   same element regardless of specificity (e.g. `.duration-row { display:
+   flex }`) — so every element toggled with `el.hidden = true/false`
+   elsewhere in this app needs this to actually disappear. */
+[hidden] {
+  display: none !important;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -34,29 +43,45 @@ body.display {
 .main-layout {
   height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6vw;
+  justify-content: flex-start;
+  padding-top: 10vh;
+  gap: 6vh;
 }
 
 .display-grid {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3vh;
+  gap: 2vh;
 }
 
 .hr-panel {
   display: flex;
   align-items: center;
-  gap: 1.5vw;
+  gap: 2vw;
+}
+
+.hr-value-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5vh;
+}
+
+.max-hr {
+  font-size: 1.4vw;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
 }
 
 .hr-graph {
-  width: 20vw;
-  height: 12vw;
-  max-width: 380px;
-  max-height: 220px;
+  width: 26vw;
+  height: 14vw;
+  max-width: 460px;
+  max-height: 240px;
 }
 
 .clock {
@@ -68,7 +93,7 @@ body.display {
   color: var(--muted);
 }
 
-.close-btn {
+.corner-btn {
   position: fixed;
   top: 1.5vh;
   right: 1.5vw;
@@ -80,16 +105,16 @@ body.display {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.06);
   color: var(--muted);
-  font-size: 1.6rem;
+  font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
   z-index: 10;
 }
 
-.close-btn:hover,
-.close-btn:active {
-  background: rgba(255, 93, 108, 0.25);
-  color: var(--hr);
+.corner-btn:hover,
+.corner-btn:active {
+  background: rgba(56, 242, 176, 0.2);
+  color: var(--accent);
 }
 
 .phase-label {

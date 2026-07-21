@@ -33,6 +33,10 @@ hr_source = MockHeartRateSource() if os.environ.get("USE_MOCK_HR") == "1" else B
 hr_zones = HrZoneConfig()
 connections: list[WebSocket] = []
 
+# Highest BPM seen since this process started — deliberately not persisted;
+# it's a live "this session" stat, not a durable setting.
+max_hr_seen: Optional[int] = None
+
 
 def _apply_persisted_settings() -> None:
     """Restores admin-configured settings from the last session. Never
@@ -111,7 +115,10 @@ def get_lan_ip() -> str:
 
 
 def current_payload() -> str:
+    global max_hr_seen
     bpm = hr_source.bpm
+    if bpm is not None and (max_hr_seen is None or bpm > max_hr_seen):
+        max_hr_seen = bpm
     return json.dumps(
         {
             "timer": timer.snapshot(),
@@ -120,6 +127,7 @@ def current_payload() -> str:
             "hr_device": hr_source.device_name,
             "hr_zone": hr_zones.zone_for(bpm),
             "hr_zone_config": hr_zones.snapshot(),
+            "max_heart_rate": max_hr_seen,
         }
     )
 

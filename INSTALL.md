@@ -492,10 +492,11 @@ fullscreen automatically, showing the clock/timer/heart-rate display. Confirm:
 
 ## Updating the app later
 
-Have Raspberry Pi Connect access to this Pi already? See
-[REMOTE-UPDATE.md](REMOTE-UPDATE.md) for a way to push updates from
-anywhere over the internet, no physical media required. The methods below
-stay fully offline instead.
+**Preferred: [REMOTE-UPDATE.md](REMOTE-UPDATE.md), via GitHub.** If you
+have Raspberry Pi Connect access to this Pi, this is the method to use —
+push updates from anywhere over the internet, no physical media, no
+walking over to the Pi. The methods below are the fully-offline fallback,
+for when GitHub/Connect access isn't set up or available.
 
 **Easiest offline method: a USB flash drive.** Unlike the SD card, this doesn't require
 shutting the Pi down or touching its boot partition at all — you plug the

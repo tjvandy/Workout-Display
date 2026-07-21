@@ -267,3 +267,84 @@ def test_emom_config_rejects_invalid_values(clock):
         t.set_emom_config(rest_duration_seconds=-1)
     with pytest.raises(ValueError):
         t.set_emom_config(total_rounds=0)
+
+
+def test_countdown_presets_have_sensible_defaults(clock):
+    t = TimerState()
+    t.set_mode("countdown")
+    assert t.snapshot()["presets"] == [60.0, 300.0, 600.0]
+
+
+def test_save_and_load_countdown_preset(clock):
+    t = TimerState()
+    t.set_mode("countdown")
+    t.save_countdown_preset(1, 90)
+    assert t.snapshot()["presets"] == [60.0, 90.0, 600.0]
+    t.load_countdown_preset(1)
+    assert t.snapshot()["duration_seconds"] == 90.0
+
+
+def test_countdown_preset_rejects_invalid_index_or_value(clock):
+    t = TimerState()
+    with pytest.raises(ValueError):
+        t.save_countdown_preset(3, 90)
+    with pytest.raises(ValueError):
+        t.save_countdown_preset(-1, 90)
+    with pytest.raises(ValueError):
+        t.save_countdown_preset(0, 0)
+    with pytest.raises(ValueError):
+        t.load_countdown_preset(3)
+
+
+def test_cannot_load_countdown_preset_while_running(clock):
+    t = TimerState()
+    t.set_mode("countdown")
+    t.start()
+    with pytest.raises(ValueError):
+        t.load_countdown_preset(0)
+
+
+def test_emom_presets_have_sensible_defaults(clock):
+    t = TimerState()
+    t.set_mode("emom")
+    presets = t.snapshot()["presets"]
+    assert presets[0] == {"round_duration_seconds": 40.0, "rest_duration_seconds": 20.0, "total_rounds": 10}
+    assert len(presets) == 3
+
+
+def test_save_and_load_emom_preset(clock):
+    t = TimerState()
+    t.set_mode("emom")
+    t.save_emom_preset(2, round_duration_seconds=20, rest_duration_seconds=10, total_rounds=5)
+    assert t.snapshot()["presets"][2] == {
+        "round_duration_seconds": 20.0,
+        "rest_duration_seconds": 10.0,
+        "total_rounds": 5,
+    }
+    t.load_emom_preset(2)
+    snap = t.snapshot()
+    assert snap["round_duration_seconds"] == 20.0
+    assert snap["rest_duration_seconds"] == 10.0
+    assert snap["total_rounds"] == 5
+
+
+def test_emom_preset_rejects_invalid_index_or_values(clock):
+    t = TimerState()
+    with pytest.raises(ValueError):
+        t.save_emom_preset(3, round_duration_seconds=20, rest_duration_seconds=10, total_rounds=5)
+    with pytest.raises(ValueError):
+        t.save_emom_preset(0, round_duration_seconds=0, rest_duration_seconds=10, total_rounds=5)
+    with pytest.raises(ValueError):
+        t.save_emom_preset(0, round_duration_seconds=20, rest_duration_seconds=-1, total_rounds=5)
+    with pytest.raises(ValueError):
+        t.save_emom_preset(0, round_duration_seconds=20, rest_duration_seconds=10, total_rounds=0)
+    with pytest.raises(ValueError):
+        t.load_emom_preset(3)
+
+
+def test_cannot_load_emom_preset_while_running(clock):
+    t = TimerState()
+    t.set_mode("emom")
+    t.start()
+    with pytest.raises(ValueError):
+        t.load_emom_preset(0)

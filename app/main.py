@@ -15,6 +15,7 @@ from fastapi.templating import Jinja2Templates
 from app.ble_hr import BleHeartRateSource
 from app.hr_source import MockHeartRateSource
 from app.hr_zones import HrZoneConfig
+from app.settings_store import load_settings, save_settings
 from app.timer_state import TimerState
 
 logging.basicConfig(level=logging.INFO)
@@ -31,6 +32,53 @@ timer = TimerState()
 hr_source = MockHeartRateSource() if os.environ.get("USE_MOCK_HR") == "1" else BleHeartRateSource()
 hr_zones = HrZoneConfig()
 connections: list[WebSocket] = []
+
+
+def _apply_persisted_settings() -> None:
+    """Restores admin-configured settings from the last session. Never
+    touches live session state (running/current round/etc.) — those always
+    start fresh, only the configured values carry over."""
+    data = load_settings()
+    if not data:
+        return
+
+    timer_data = data.get("timer", {})
+    timer.mode = timer_data.get("mode", timer.mode)
+    timer.duration_seconds = timer_data.get("duration_seconds", timer.duration_seconds)
+    timer.round_duration_seconds = timer_data.get("round_duration_seconds", timer.round_duration_seconds)
+    timer.rest_duration_seconds = timer_data.get("rest_duration_seconds", timer.rest_duration_seconds)
+    timer.total_rounds = timer_data.get("total_rounds", timer.total_rounds)
+    timer.beep_enabled = timer_data.get("beep_enabled", timer.beep_enabled)
+    if "countdown_presets" in timer_data:
+        timer.countdown_presets = timer_data["countdown_presets"]
+    if "emom_presets" in timer_data:
+        timer.emom_presets = timer_data["emom_presets"]
+
+    zones_data = data.get("hr_zones", {})
+    hr_zones.blue_max = zones_data.get("blue_max", hr_zones.blue_max)
+    hr_zones.green_max = zones_data.get("green_max", hr_zones.green_max)
+    hr_zones.yellow_max = zones_data.get("yellow_max", hr_zones.yellow_max)
+
+
+def _persist_settings() -> None:
+    save_settings(
+        {
+            "timer": {
+                "mode": timer.mode,
+                "duration_seconds": timer.duration_seconds,
+                "round_duration_seconds": timer.round_duration_seconds,
+                "rest_duration_seconds": timer.rest_duration_seconds,
+                "total_rounds": timer.total_rounds,
+                "beep_enabled": timer.beep_enabled,
+                "countdown_presets": timer.countdown_presets,
+                "emom_presets": timer.emom_presets,
+            },
+            "hr_zones": hr_zones.snapshot(),
+        }
+    )
+
+
+_apply_persisted_settings()
 
 
 @app.on_event("startup")
@@ -102,6 +150,19 @@ def quit_kiosk(client_host: Optional[str]) -> None:
     subprocess.run(["pkill", "-f", "chromium"], check=False)
 
 
+SETTINGS_ACTIONS = {
+    "set_mode",
+    "set_duration",
+    "set_emom_config",
+    "set_beep_enabled",
+    "set_hr_zones",
+    "save_countdown_preset",
+    "load_countdown_preset",
+    "save_emom_preset",
+    "load_emom_preset",
+}
+
+
 def handle_action(msg: dict, client_host: Optional[str] = None) -> None:
     action = msg.get("action")
     if action == "start":
@@ -130,10 +191,27 @@ def handle_action(msg: dict, client_host: Optional[str] = None) -> None:
             green_max=int(msg["green_max"]),
             yellow_max=int(msg["yellow_max"]),
         )
+    elif action == "save_countdown_preset":
+        timer.save_countdown_preset(int(msg["index"]), float(msg["seconds"]))
+    elif action == "load_countdown_preset":
+        timer.load_countdown_preset(int(msg["index"]))
+    elif action == "save_emom_preset":
+        timer.save_emom_preset(
+            int(msg["index"]),
+            round_duration_seconds=float(msg["round_duration_seconds"]),
+            rest_duration_seconds=float(msg["rest_duration_seconds"]),
+            total_rounds=int(msg["total_rounds"]),
+        )
+    elif action == "load_emom_preset":
+        timer.load_emom_preset(int(msg["index"]))
     elif action == "quit_kiosk":
         quit_kiosk(client_host)
     else:
         logger.warning("unknown ws action: %r", action)
+        return
+
+    if action in SETTINGS_ACTIONS:
+        _persist_settings()
 
 
 def _optional_float(value) -> Optional[float]:

@@ -32,6 +32,13 @@ class TimerState:
 
         self.beep_enabled: bool = True
 
+        self.countdown_presets: list = [60.0, 300.0, 600.0]
+        self.emom_presets: list = [
+            {"round_duration_seconds": 40.0, "rest_duration_seconds": 20.0, "total_rounds": 10},
+            {"round_duration_seconds": 30.0, "rest_duration_seconds": 15.0, "total_rounds": 8},
+            {"round_duration_seconds": 45.0, "rest_duration_seconds": 15.0, "total_rounds": 12},
+        ]
+
         self._banked_seconds: float = 0.0
         self._run_started_at: Optional[float] = None
 
@@ -91,6 +98,7 @@ class TimerState:
                 "seconds": round(remaining, 1),
                 "duration_seconds": self.duration_seconds,
                 "beep_enabled": self.beep_enabled,
+                "presets": list(self.countdown_presets),
             }
 
         if self.mode == "emom":
@@ -106,6 +114,7 @@ class TimerState:
                 "round_duration_seconds": self.round_duration_seconds,
                 "rest_duration_seconds": self.rest_duration_seconds,
                 "beep_enabled": self.beep_enabled,
+                "presets": [dict(p) for p in self.emom_presets],
             }
 
         return {
@@ -181,3 +190,41 @@ class TimerState:
                 raise ValueError("total rounds must be positive")
             self.total_rounds = int(total_rounds)
         self.reset()
+
+    def _check_preset_index(self, index: int, presets: list) -> None:
+        if not (0 <= index < len(presets)):
+            raise ValueError(f"invalid preset index: {index!r}")
+
+    def save_countdown_preset(self, index: int, seconds: float) -> None:
+        self._check_preset_index(index, self.countdown_presets)
+        if seconds <= 0:
+            raise ValueError("duration must be positive")
+        self.countdown_presets[index] = seconds
+
+    def load_countdown_preset(self, index: int) -> None:
+        self._check_preset_index(index, self.countdown_presets)
+        self.set_duration(self.countdown_presets[index])
+
+    def save_emom_preset(
+        self,
+        index: int,
+        round_duration_seconds: float,
+        rest_duration_seconds: float,
+        total_rounds: int,
+    ) -> None:
+        self._check_preset_index(index, self.emom_presets)
+        if round_duration_seconds <= 0:
+            raise ValueError("round duration must be positive")
+        if rest_duration_seconds < 0:
+            raise ValueError("rest duration cannot be negative")
+        if total_rounds <= 0:
+            raise ValueError("total rounds must be positive")
+        self.emom_presets[index] = {
+            "round_duration_seconds": round_duration_seconds,
+            "rest_duration_seconds": rest_duration_seconds,
+            "total_rounds": int(total_rounds),
+        }
+
+    def load_emom_preset(self, index: int) -> None:
+        self._check_preset_index(index, self.emom_presets)
+        self.set_emom_config(**self.emom_presets[index])

@@ -23,9 +23,21 @@
     </div>
 
     <div class="duration-row" id="duration-row" hidden>
-      <label for="duration-input">Duration (seconds)</label>
-      <input type="number" id="duration-input" min="1" step="1" value="60">
+      <label>Duration</label>
+      <input type="number" id="duration-minutes-input" min="0" step="1" value="1" aria-label="Minutes">
+      <span class="unit-label">m</span>
+      <input type="number" id="duration-seconds-input" min="0" max="59" step="1" value="0" aria-label="Seconds">
+      <span class="unit-label">s</span>
       <button id="apply-duration">Set</button>
+    </div>
+
+    <div class="preset-row" id="countdown-presets" hidden>
+      {% for i in range(3) %}
+      <div class="preset-slot">
+        <button class="preset-load" data-index="{{ i }}">P{{ i + 1 }}: <span class="preset-value" data-index="{{ i }}">--</span></button>
+        <button class="preset-save" data-index="{{ i }}" title="Overwrite preset {{ i + 1 }} with the current duration">Save</button>
+      </div>
+      {% endfor %}
     </div>
 
     <div class="emom-config" id="emom-config" hidden>
@@ -42,6 +54,15 @@
         <input type="number" id="total-rounds-input" min="1" step="1" value="10">
       </div>
       <button id="apply-emom-config">Set</button>
+
+      <div class="preset-row" id="emom-presets">
+        {% for i in range(3) %}
+        <div class="preset-slot">
+          <button class="preset-load-emom" data-index="{{ i }}">P{{ i + 1 }}: <span class="emom-preset-value" data-index="{{ i }}">--</span></button>
+          <button class="preset-save-emom" data-index="{{ i }}" title="Overwrite preset {{ i + 1 }} with the current round/rest/rounds">Save</button>
+        </div>
+        {% endfor %}
+      </div>
     </div>
 
     <div class="timer-readout" id="timer-readout">00:00</div>
@@ -127,6 +148,12 @@
     const isEditingZoneConfig = () =>
       ["zone-blue-max", "zone-green-max", "zone-yellow-max"].includes(document.activeElement.id);
 
+    const isEditingDuration = () =>
+      ["duration-minutes-input", "duration-seconds-input"].includes(document.activeElement.id);
+
+    const emomPresetLabel = (p) =>
+      `${Math.round(p.round_duration_seconds)}/${Math.round(p.rest_duration_seconds)}s ×${p.total_rounds}`;
+
     const BLE_STATUS_LABELS = {
       scanning: "Scanning…",
       connecting: "Connecting…",
@@ -146,8 +173,15 @@
           r.checked = r.value === t.mode;
         });
         document.getElementById("duration-row").hidden = t.mode !== "countdown";
-        if (t.duration_seconds != null && document.activeElement.id !== "duration-input") {
-          document.getElementById("duration-input").value = t.duration_seconds;
+        document.getElementById("countdown-presets").hidden = t.mode !== "countdown";
+        if (t.duration_seconds != null && !isEditingDuration()) {
+          document.getElementById("duration-minutes-input").value = Math.floor(t.duration_seconds / 60);
+          document.getElementById("duration-seconds-input").value = Math.round(t.duration_seconds % 60);
+        }
+        if (t.mode === "countdown" && t.presets) {
+          document.querySelectorAll("#countdown-presets .preset-value").forEach((el) => {
+            el.textContent = formatSeconds(t.presets[Number(el.dataset.index)]);
+          });
         }
 
         document.getElementById("emom-config").hidden = t.mode !== "emom";
@@ -162,6 +196,11 @@
             document.getElementById("round-duration-input").value = t.round_duration_seconds;
             document.getElementById("rest-duration-input").value = t.rest_duration_seconds;
             document.getElementById("total-rounds-input").value = t.total_rounds;
+          }
+          if (t.presets) {
+            document.querySelectorAll("#emom-presets .emom-preset-value").forEach((el) => {
+              el.textContent = emomPresetLabel(t.presets[Number(el.dataset.index)]);
+            });
           }
         } else {
           emomStatus.hidden = true;
@@ -207,12 +246,52 @@
       r.onchange = () => send({ action: "set_mode", mode: r.value });
     });
 
+    const currentDurationSeconds = () => {
+      const minutes = parseInt(document.getElementById("duration-minutes-input").value, 10) || 0;
+      const seconds = parseInt(document.getElementById("duration-seconds-input").value, 10) || 0;
+      return minutes * 60 + seconds;
+    };
+
     document.getElementById("apply-duration").onclick = () => {
-      const seconds = parseFloat(document.getElementById("duration-input").value);
-      if (!Number.isNaN(seconds) && seconds > 0) {
+      const seconds = currentDurationSeconds();
+      if (seconds > 0) {
         send({ action: "set_duration", seconds });
       }
     };
+
+    document.querySelectorAll(".preset-load").forEach((btn) => {
+      btn.onclick = () => send({ action: "load_countdown_preset", index: Number(btn.dataset.index) });
+    });
+
+    document.querySelectorAll(".preset-save").forEach((btn) => {
+      btn.onclick = () => {
+        const seconds = currentDurationSeconds();
+        if (seconds > 0) {
+          send({ action: "save_countdown_preset", index: Number(btn.dataset.index), seconds });
+        }
+      };
+    });
+
+    document.querySelectorAll(".preset-load-emom").forEach((btn) => {
+      btn.onclick = () => send({ action: "load_emom_preset", index: Number(btn.dataset.index) });
+    });
+
+    document.querySelectorAll(".preset-save-emom").forEach((btn) => {
+      btn.onclick = () => {
+        const round_duration_seconds = parseFloat(document.getElementById("round-duration-input").value);
+        const rest_duration_seconds = parseFloat(document.getElementById("rest-duration-input").value);
+        const total_rounds = parseInt(document.getElementById("total-rounds-input").value, 10);
+        if (![round_duration_seconds, rest_duration_seconds, total_rounds].some(Number.isNaN)) {
+          send({
+            action: "save_emom_preset",
+            index: Number(btn.dataset.index),
+            round_duration_seconds,
+            rest_duration_seconds,
+            total_rounds,
+          });
+        }
+      };
+    });
 
     document.getElementById("apply-emom-config").onclick = () => {
       const round_duration_seconds = parseFloat(document.getElementById("round-duration-input").value);

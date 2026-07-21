@@ -1,9 +1,11 @@
 # Remote Updates via Raspberry Pi Connect
 
-An alternative to the USB-drive/SD-card update process in
-[INSTALL.md](INSTALL.md#updating-the-app-later): once set up, this lets you
-push an update to the Pi from anywhere over the internet — no physical
-media, no walking over to the Pi, and no SSH.
+**This is the preferred way to update the app once it's running.** Once set
+up, it lets you push an update to the Pi from anywhere over the internet —
+no physical media, no walking over to the Pi, and no SSH. The USB-drive/SD-card
+process in [INSTALL.md](INSTALL.md#updating-the-app-later) still works and
+stays fully offline, but is now the fallback for when GitHub/Connect access
+isn't available.
 
 **Why this doesn't count as "using SSH":** Raspberry Pi Connect's **Remote
 Shell** is a terminal that runs in your browser, tunneled through
@@ -13,9 +15,6 @@ Getting files onto the Pi still can't use `scp` though (Connect has no
 file-transfer feature, only a terminal), so this guide uses **git and
 GitHub** instead — pushing from your computer with GitHub Desktop (no
 command-line git needed), then pulling on the Pi through Remote Shell.
-
-This is genuinely optional. If you don't want a GitHub account in the loop,
-the USB-drive method in INSTALL.md works fine and stays fully offline.
 
 ## One-time setup, part 1: pair the Pi with Raspberry Pi Connect
 

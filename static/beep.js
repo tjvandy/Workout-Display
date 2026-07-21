@@ -1,8 +1,11 @@
 /**
- * Audible cues for the workout display: a warning beep at 30 seconds
- * remaining, a beep each second for the last 10, and a distinct cheerful
- * chime whenever a countdown/EMOM phase finishes. Tones are generated with
- * the Web Audio API (no audio files needed).
+ * Audible cues for the workout display:
+ *  - Timer: a warning beep at 30 seconds remaining, a beep each second for
+ *    the last 10, and a distinct cheerful chime whenever a countdown/EMOM
+ *    phase finishes.
+ *  - Heart rate: a distinct double-beep warning as soon as BPM enters the
+ *    highest ("red") zone, repeating every 5 seconds while it stays there.
+ * Tones are generated with the Web Audio API (no audio files needed).
  *
  * EMOM's phase/round only ever change *after* crossing zero (the backend
  * advances to the next phase eagerly), so a "seconds === 0" reading is
@@ -46,6 +49,14 @@ function playDoneChime() {
   playTone(1046.5, 0.26, 0.22, 0.3); // C6
 }
 
+function playHrWarning() {
+  // Two quick low beeps — deliberately distinct from the single 880Hz
+  // countdown beep and the ascending finish chime, so the two alert types
+  // are distinguishable by ear.
+  playTone(740, 0, 0.12, 0.35);
+  playTone(740, 0.18, 0.12, 0.35);
+}
+
 let prevPhaseKey = null;
 let lastTickKey = null;
 
@@ -81,5 +92,24 @@ function maybeBeep(t) {
     playDoneChime();
   } else if (secs === 30 || (secs >= 1 && secs <= 10)) {
     playBeep();
+  }
+}
+
+let hrWarningTicksSinceLastBeep = null; // null = not currently in the red zone
+
+function maybeBeepHr(zone) {
+  if (zone !== "red") {
+    hrWarningTicksSinceLastBeep = null;
+    return;
+  }
+  if (hrWarningTicksSinceLastBeep === null) {
+    playHrWarning();
+    hrWarningTicksSinceLastBeep = 0;
+    return;
+  }
+  hrWarningTicksSinceLastBeep += 1;
+  if (hrWarningTicksSinceLastBeep >= 5) {
+    playHrWarning();
+    hrWarningTicksSinceLastBeep = 0;
   }
 }

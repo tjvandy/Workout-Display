@@ -10,20 +10,28 @@
   <div class="clock" id="clock">--:--</div>
   <button class="close-btn" id="close-btn" aria-label="Close">&times;</button>
 
-  <div class="display-grid">
-    <div class="phase-label" id="phase-label" hidden></div>
-    <div class="timer" id="timer">00:00</div>
-    <div class="round-info" id="round-info" hidden></div>
-    <div class="heart-rate" id="heart-rate">
-      <span class="hr-icon">&#9829;</span>
-      <span id="hr-value">--</span>
-      <span class="hr-unit">bpm</span>
+  <div class="main-layout">
+    <div class="hr-panel">
+      <div class="heart-rate" id="heart-rate">
+        <span class="hr-icon">&#9829;</span>
+        <span id="hr-value">--</span>
+        <span class="hr-unit">bpm</span>
+      </div>
+      <canvas id="hr-graph" class="hr-graph"></canvas>
+    </div>
+
+    <div class="display-grid">
+      <div class="phase-label" id="phase-label" hidden></div>
+      <div class="timer" id="timer">00:00</div>
+      <div class="round-info" id="round-info" hidden></div>
     </div>
   </div>
+
   <div class="conn-status" id="conn-status"></div>
 
   <script src="/static/app.js"></script>
   <script src="/static/beep.js"></script>
+  <script src="/static/hr-graph.js"></script>
   <script>
     function updateClock() {
       document.getElementById("clock").textContent =
@@ -36,6 +44,7 @@
     const phaseLabelEl = document.getElementById("phase-label");
     const roundInfoEl = document.getElementById("round-info");
     const heartRateEl = document.getElementById("heart-rate");
+    const hrGraph = initHrGraph("hr-graph");
 
     const { send } = connectWS(
       (data) => {
@@ -45,8 +54,12 @@
           data.heart_rate != null ? data.heart_rate : "--";
 
         maybeBeep(t);
+        maybeBeepHr(data.hr_zone);
 
         heartRateEl.className = "heart-rate" + (data.hr_zone ? ` zone-${data.hr_zone}` : "");
+
+        pushHrSample(data.heart_rate);
+        drawHrGraph(hrGraph.ctx, hrGraph.canvas, data.hr_zone_config, data.hr_zone);
 
         timerEl.classList.remove("phase-work", "phase-rest", "phase-done");
         phaseLabelEl.classList.remove("phase-work", "phase-rest", "phase-done");

@@ -520,10 +520,17 @@ drive into the running Pi, copy, and unplug.
    a new folder inside it:
    ```
    cp -r /media/$USER/<drive-name>/workout-display/. ~/workout-display/
+   chmod +x ~/workout-display/deploy/kiosk-launch.sh
    cd ~/workout-display
    .venv/bin/pip install -r requirements.txt
    sudo systemctl restart workout-display.service
    ```
+   The `chmod +x` line matters every time with this method: FAT32 (what the
+   USB drive and SD card boot partition are formatted as) has no concept of
+   Unix executable permissions, so `kiosk-launch.sh` loses its executable
+   bit on every copy through this path, silently breaking both autostart
+   and the desktop icon (both just run this same script) until it's
+   restored.
 5. Safely eject the drive before unplugging it — right-click it in the file
    manager and choose **Unmount**/**Eject**, or run
    `udisksctl unmount -b /dev/<device>` if you'd rather use the terminal
@@ -542,10 +549,14 @@ actually running from:
 4. Log back into the desktop, open a terminal, and run:
    ```
    cp -r /boot/firmware/workout-display/. ~/workout-display/
+   chmod +x ~/workout-display/deploy/kiosk-launch.sh
    cd ~/workout-display
    .venv/bin/pip install -r requirements.txt
    sudo systemctl restart workout-display.service
    ```
+   (Same reason as the USB method above: FAT32 doesn't preserve the
+   executable bit, so this needs re-applying after every copy through the
+   boot partition.)
 
 Either way, this is more manual than a network-based update (you're
 physically handling media each time), which is the tradeoff for never

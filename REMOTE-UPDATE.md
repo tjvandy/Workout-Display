@@ -159,7 +159,13 @@ dependencies):
 mv ~/workout-display/.venv ~/workout-display-git/.venv
 mv ~/workout-display ~/workout-display-old
 mv ~/workout-display-git ~/workout-display
+chmod +x ~/workout-display/deploy/kiosk-launch.sh
 ```
+
+The `chmod +x` shouldn't strictly be necessary (git tracks and restores the
+executable bit correctly, unlike a USB drive or SD card), but costs nothing
+to double-check here and after any update if the kiosk icon or autostart
+ever stops launching.
 
 From here on, `~/workout-display` is a git checkout, and `~/workout-display-old`
 is your original copy — remove it once you're confident everything still
@@ -176,6 +182,7 @@ Whenever you change the project on your computer:
    ```
    cd ~/workout-display
    git pull
+   chmod +x deploy/kiosk-launch.sh
    .venv/bin/pip install -r requirements.txt
    sudo systemctl restart workout-display.service
    ```

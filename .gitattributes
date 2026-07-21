@@ -1,0 +1,8 @@
+# Force LF line endings for anything that runs or gets parsed on the Pi
+# (Linux), regardless of what OS commits it. Without this, a Windows git
+# setup can introduce \r characters that break shell scripts (bad
+# interpreter errors) and .desktop files ("Invalid desktop entry file").
+*.sh text eol=lf
+*.desktop text eol=lf
+*.service text eol=lf
+*.py text eol=lf

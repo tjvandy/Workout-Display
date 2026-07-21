@@ -1,0 +1,382 @@
+:root {
+  color-scheme: dark;
+  --bg: #05070a;
+  --fg: #f2f5f7;
+  --accent: #38f2b0;
+  --rest: #ffb238;
+  --hr: #ff5d6c;
+  --muted: #6b7680;
+  --zone-blue: #4da6ff;
+  --zone-green: var(--accent);
+  --zone-yellow: #ffe14d;
+  --zone-red: var(--hr);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+/* ---------- Display (kiosk) ---------- */
+
+body.display {
+  overflow: hidden;
+}
+
+.display-grid {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3vh;
+}
+
+.clock {
+  position: fixed;
+  top: 3vh;
+  left: 3vw;
+  font-size: 3vw;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.close-btn {
+  position: fixed;
+  top: 1.5vh;
+  right: 1.5vw;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 10;
+}
+
+.close-btn:hover,
+.close-btn:active {
+  background: rgba(255, 93, 108, 0.25);
+  color: var(--hr);
+}
+
+.phase-label {
+  font-size: 4vw;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+}
+
+.phase-label.phase-work {
+  color: var(--accent);
+}
+
+.phase-label.phase-rest {
+  color: var(--rest);
+}
+
+.timer {
+  font-size: 20vw;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.timer.phase-rest {
+  color: var(--rest);
+}
+
+.timer.phase-done {
+  color: var(--muted);
+}
+
+.round-info {
+  font-size: 3vw;
+  color: var(--muted);
+}
+
+.heart-rate {
+  font-size: 6vw;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+}
+
+.heart-rate.zone-blue {
+  color: var(--zone-blue);
+}
+
+.heart-rate.zone-green {
+  color: var(--zone-green);
+}
+
+.heart-rate.zone-yellow {
+  color: var(--zone-yellow);
+}
+
+.heart-rate.zone-red {
+  color: var(--zone-red);
+}
+
+.hr-icon {
+  font-size: 0.8em;
+}
+
+.hr-unit {
+  font-size: 0.4em;
+  color: var(--muted);
+}
+
+/* ---------- Admin ---------- */
+
+body.admin {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+body.admin h1 {
+  font-size: 1.4rem;
+  margin-bottom: 1.5rem;
+}
+
+body.admin h2 {
+  font-size: 1.1rem;
+  color: var(--muted);
+  margin: 2rem 0 1rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid #1c232b;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 0.75rem;
+  font-size: 1rem;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.tab-btn.active {
+  color: var(--fg);
+  border-bottom-color: var(--accent);
+}
+
+.mode-select {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+}
+
+.duration-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.duration-row input[type="number"] {
+  width: 6rem;
+  font-size: 1.1rem;
+  padding: 0.3rem;
+}
+
+.emom-config,
+.hr-zone-config {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1rem;
+}
+
+.emom-config .duration-row,
+.hr-zone-config .duration-row {
+  margin-bottom: 0.75rem;
+}
+
+.emom-config .duration-row label,
+.hr-zone-config .duration-row label {
+  flex: 1;
+}
+
+.emom-status {
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-top: 1rem;
+}
+
+.timer-readout {
+  font-size: 4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  text-align: center;
+  margin: 1.5rem 0;
+}
+
+.controls {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin-bottom: 2rem;
+}
+
+.controls button {
+  flex: 1;
+  padding: 1rem;
+  font-size: 1.1rem;
+  border: none;
+  border-radius: 8px;
+  background: #1c232b;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.controls button:active {
+  background: var(--accent);
+  color: #05070a;
+}
+
+.beep-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+  margin-bottom: 2rem;
+}
+
+.beep-toggle input {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.hr-readout-large {
+  text-align: center;
+  font-size: 3.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  margin-bottom: 2rem;
+}
+
+.hr-readout-large.zone-blue {
+  color: var(--zone-blue);
+}
+
+.hr-readout-large.zone-green {
+  color: var(--zone-green);
+}
+
+.hr-readout-large.zone-yellow {
+  color: var(--zone-yellow);
+}
+
+.hr-readout-large.zone-red {
+  color: var(--zone-red);
+}
+
+.hr-readout-large .hr-unit {
+  font-size: 1.2rem;
+  color: var(--muted);
+}
+
+.status-row {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+  margin-bottom: 0.75rem;
+}
+
+.status-label {
+  color: var(--muted);
+}
+
+.status-badge {
+  font-weight: 700;
+}
+
+.status-badge.status-connected {
+  color: var(--accent);
+}
+
+.status-badge.status-scanning,
+.status-badge.status-connecting {
+  color: var(--rest);
+}
+
+.status-badge.status-disconnected,
+.status-badge.status-error {
+  color: var(--hr);
+}
+
+#btn-ble-reconnect {
+  width: 100%;
+  padding: 1rem;
+  font-size: 1.1rem;
+  border: none;
+  border-radius: 8px;
+  background: #1c232b;
+  color: var(--fg);
+  cursor: pointer;
+  margin-top: 1rem;
+}
+
+#btn-ble-reconnect:active {
+  background: var(--accent);
+  color: #05070a;
+}
+
+.access-url {
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  background: #1c232b;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  margin: 1rem 0;
+  word-break: break-all;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.conn-status {
+  position: fixed;
+  bottom: 0.5rem;
+  right: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+button, input, label {
+  font-family: inherit;
+}

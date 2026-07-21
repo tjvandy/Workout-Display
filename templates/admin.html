@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workout Admin</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="admin">
+  <h1>Workout Admin</h1>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="timer">Timer</button>
+    <button class="tab-btn" data-tab="hr">HR</button>
+    <button class="tab-btn" data-tab="admin">Admin</button>
+  </nav>
+
+  <section class="tab-panel active" id="tab-timer">
+    <div class="mode-select">
+      <label><input type="radio" name="mode" value="stopwatch" checked> Stopwatch</label>
+      <label><input type="radio" name="mode" value="countdown"> Countdown</label>
+      <label><input type="radio" name="mode" value="emom"> EMOM</label>
+    </div>
+
+    <div class="duration-row" id="duration-row" hidden>
+      <label for="duration-input">Duration (seconds)</label>
+      <input type="number" id="duration-input" min="1" step="1" value="60">
+      <button id="apply-duration">Set</button>
+    </div>
+
+    <div class="emom-config" id="emom-config" hidden>
+      <div class="duration-row">
+        <label for="round-duration-input">Round (seconds)</label>
+        <input type="number" id="round-duration-input" min="1" step="1" value="40">
+      </div>
+      <div class="duration-row">
+        <label for="rest-duration-input">Rest (seconds)</label>
+        <input type="number" id="rest-duration-input" min="0" step="1" value="20">
+      </div>
+      <div class="duration-row">
+        <label for="total-rounds-input">Number of rounds</label>
+        <input type="number" id="total-rounds-input" min="1" step="1" value="10">
+      </div>
+      <button id="apply-emom-config">Set</button>
+    </div>
+
+    <div class="timer-readout" id="timer-readout">00:00</div>
+    <div class="emom-status" id="emom-status" hidden></div>
+
+    <div class="controls">
+      <button id="btn-start">Start</button>
+      <button id="btn-pause">Pause</button>
+      <button id="btn-reset">Reset</button>
+    </div>
+
+    <label class="beep-toggle">
+      <input type="checkbox" id="beep-enabled-toggle" checked>
+      Countdown beeps (30s warning, last 10 seconds, and a finish chime)
+    </label>
+  </section>
+
+  <section class="tab-panel" id="tab-hr" hidden>
+    <div class="hr-readout-large" id="hr-readout-large">
+      <span id="hr-value-tab">--</span> <span class="hr-unit">bpm</span>
+    </div>
+
+    <div class="status-row">
+      <span class="status-label">Connection:</span>
+      <span class="status-badge" id="ble-status-badge">--</span>
+    </div>
+    <div class="status-row" id="ble-device-row" hidden>
+      <span class="status-label">Device:</span>
+      <span id="ble-device-name">--</span>
+    </div>
+
+    <button id="btn-ble-reconnect">Reconnect</button>
+
+    <h2>Heart Rate Zones</h2>
+    <div class="hr-zone-config">
+      <div class="duration-row">
+        <label for="zone-blue-max">Blue max (bpm)</label>
+        <input type="number" id="zone-blue-max" min="1" step="1" value="100">
+      </div>
+      <div class="duration-row">
+        <label for="zone-green-max">Green max (bpm)</label>
+        <input type="number" id="zone-green-max" min="1" step="1" value="130">
+      </div>
+      <div class="duration-row">
+        <label for="zone-yellow-max">Yellow max (bpm)</label>
+        <input type="number" id="zone-yellow-max" min="1" step="1" value="160">
+      </div>
+      <p class="muted">Blue is anything below the blue max. Red is anything
+        at or above the yellow max.</p>
+      <button id="apply-hr-zones">Set</button>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-admin" hidden>
+    <p>Access this admin portal from another device on the same network at:</p>
+    <div class="access-url">http://{{ lan_ip }}:{{ port }}/admin</div>
+    <p class="muted">More configuration and connectivity options coming soon.</p>
+  </section>
+
+  <div class="conn-status" id="conn-status"></div>
+
+  <script src="/static/app.js"></script>
+  <script>
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => {
+          p.classList.remove("active");
+          p.hidden = true;
+        });
+        btn.classList.add("active");
+        const panel = document.getElementById(`tab-${btn.dataset.tab}`);
+        panel.hidden = false;
+        panel.classList.add("active");
+      };
+    });
+
+    const isEditingEmomConfig = () =>
+      ["round-duration-input", "rest-duration-input", "total-rounds-input"].includes(
+        document.activeElement.id
+      );
+
+    const isEditingZoneConfig = () =>
+      ["zone-blue-max", "zone-green-max", "zone-yellow-max"].includes(document.activeElement.id);
+
+    const BLE_STATUS_LABELS = {
+      scanning: "Scanning…",
+      connecting: "Connecting…",
+      connected: "Connected",
+      disconnected: "Disconnected",
+      error: "Error",
+    };
+
+    const { send } = connectWS(
+      (data) => {
+        const t = data.timer;
+        document.getElementById("timer-readout").textContent = formatSeconds(t.seconds);
+        document.getElementById("hr-value-tab").textContent =
+          data.heart_rate != null ? data.heart_rate : "--";
+
+        document.querySelectorAll('input[name="mode"]').forEach((r) => {
+          r.checked = r.value === t.mode;
+        });
+        document.getElementById("duration-row").hidden = t.mode !== "countdown";
+        if (t.duration_seconds != null && document.activeElement.id !== "duration-input") {
+          document.getElementById("duration-input").value = t.duration_seconds;
+        }
+
+        document.getElementById("emom-config").hidden = t.mode !== "emom";
+        const emomStatus = document.getElementById("emom-status");
+        if (t.mode === "emom") {
+          emomStatus.hidden = false;
+          emomStatus.textContent =
+            t.phase === "done"
+              ? "Finished"
+              : `Round ${t.current_round}/${t.total_rounds} — ${t.phase.toUpperCase()}`;
+          if (!isEditingEmomConfig()) {
+            document.getElementById("round-duration-input").value = t.round_duration_seconds;
+            document.getElementById("rest-duration-input").value = t.rest_duration_seconds;
+            document.getElementById("total-rounds-input").value = t.total_rounds;
+          }
+        } else {
+          emomStatus.hidden = true;
+        }
+
+        document.getElementById("beep-enabled-toggle").checked = t.beep_enabled;
+
+        const badge = document.getElementById("ble-status-badge");
+        badge.textContent = BLE_STATUS_LABELS[data.hr_status] || data.hr_status || "--";
+        badge.className = `status-badge status-${data.hr_status || "unknown"}`;
+
+        const deviceRow = document.getElementById("ble-device-row");
+        if (data.hr_device) {
+          deviceRow.hidden = false;
+          document.getElementById("ble-device-name").textContent = data.hr_device;
+        } else {
+          deviceRow.hidden = true;
+        }
+
+        const hrReadout = document.getElementById("hr-readout-large");
+        hrReadout.className = "hr-readout-large" + (data.hr_zone ? ` zone-${data.hr_zone}` : "");
+
+        if (data.hr_zone_config && !isEditingZoneConfig()) {
+          document.getElementById("zone-blue-max").value = data.hr_zone_config.blue_max;
+          document.getElementById("zone-green-max").value = data.hr_zone_config.green_max;
+          document.getElementById("zone-yellow-max").value = data.hr_zone_config.yellow_max;
+        }
+      },
+      (connected) => {
+        document.getElementById("conn-status").textContent = connected ? "" : "Reconnecting…";
+      }
+    );
+
+    document.getElementById("btn-start").onclick = () => send({ action: "start" });
+    document.getElementById("btn-pause").onclick = () => send({ action: "pause" });
+    document.getElementById("btn-reset").onclick = () => send({ action: "reset" });
+    document.getElementById("btn-ble-reconnect").onclick = () => send({ action: "ble_reconnect" });
+
+    document.getElementById("beep-enabled-toggle").onchange = (e) =>
+      send({ action: "set_beep_enabled", enabled: e.target.checked });
+
+    document.querySelectorAll('input[name="mode"]').forEach((r) => {
+      r.onchange = () => send({ action: "set_mode", mode: r.value });
+    });
+
+    document.getElementById("apply-duration").onclick = () => {
+      const seconds = parseFloat(document.getElementById("duration-input").value);
+      if (!Number.isNaN(seconds) && seconds > 0) {
+        send({ action: "set_duration", seconds });
+      }
+    };
+
+    document.getElementById("apply-emom-config").onclick = () => {
+      const round_duration_seconds = parseFloat(document.getElementById("round-duration-input").value);
+      const rest_duration_seconds = parseFloat(document.getElementById("rest-duration-input").value);
+      const total_rounds = parseInt(document.getElementById("total-rounds-input").value, 10);
+      send({
+        action: "set_emom_config",
+        round_duration_seconds: Number.isNaN(round_duration_seconds) ? null : round_duration_seconds,
+        rest_duration_seconds: Number.isNaN(rest_duration_seconds) ? null : rest_duration_seconds,
+        total_rounds: Number.isNaN(total_rounds) ? null : total_rounds,
+      });
+    };
+
+    document.getElementById("apply-hr-zones").onclick = () => {
+      const blue_max = parseInt(document.getElementById("zone-blue-max").value, 10);
+      const green_max = parseInt(document.getElementById("zone-green-max").value, 10);
+      const yellow_max = parseInt(document.getElementById("zone-yellow-max").value, 10);
+      if ([blue_max, green_max, yellow_max].every((n) => !Number.isNaN(n))) {
+        send({ action: "set_hr_zones", blue_max, green_max, yellow_max });
+      }
+    };
+  </script>
+</body>
+</html>

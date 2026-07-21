@@ -1,0 +1,25 @@
+# Install with:
+#   sudo cp deploy/workout-display.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now workout-display.service
+#
+# Adjust User/WorkingDirectory/ExecStart paths if the project lives
+# somewhere other than /home/pi/workout-display.
+
+[Unit]
+Description=Workout display backend (FastAPI/uvicorn)
+After=network-online.target bluetooth.target
+Wants=network-online.target bluetooth.target
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+SupplementaryGroups=bluetooth
+WorkingDirectory=/home/pi/workout-display
+ExecStart=/home/pi/workout-display/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

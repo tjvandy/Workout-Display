@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workout Display</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="display">
+  <div class="clock" id="clock">--:--</div>
+  <button class="close-btn" id="close-btn" aria-label="Close">&times;</button>
+
+  <div class="display-grid">
+    <div class="phase-label" id="phase-label" hidden></div>
+    <div class="timer" id="timer">00:00</div>
+    <div class="round-info" id="round-info" hidden></div>
+    <div class="heart-rate" id="heart-rate">
+      <span class="hr-icon">&#9829;</span>
+      <span id="hr-value">--</span>
+      <span class="hr-unit">bpm</span>
+    </div>
+  </div>
+  <div class="conn-status" id="conn-status"></div>
+
+  <script src="/static/app.js"></script>
+  <script src="/static/beep.js"></script>
+  <script>
+    function updateClock() {
+      document.getElementById("clock").textContent =
+        new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    const timerEl = document.getElementById("timer");
+    const phaseLabelEl = document.getElementById("phase-label");
+    const roundInfoEl = document.getElementById("round-info");
+    const heartRateEl = document.getElementById("heart-rate");
+
+    const { send } = connectWS(
+      (data) => {
+        const t = data.timer;
+        timerEl.textContent = formatSeconds(t.seconds);
+        document.getElementById("hr-value").textContent =
+          data.heart_rate != null ? data.heart_rate : "--";
+
+        maybeBeep(t);
+
+        heartRateEl.className = "heart-rate" + (data.hr_zone ? ` zone-${data.hr_zone}` : "");
+
+        timerEl.classList.remove("phase-work", "phase-rest", "phase-done");
+        phaseLabelEl.classList.remove("phase-work", "phase-rest", "phase-done");
+        if (t.mode === "emom") {
+          phaseLabelEl.hidden = false;
+          roundInfoEl.hidden = false;
+          phaseLabelEl.textContent = t.phase === "done" ? "DONE" : t.phase.toUpperCase();
+          roundInfoEl.textContent = t.phase === "done" ? "" : `Round ${t.current_round} / ${t.total_rounds}`;
+          timerEl.classList.add(`phase-${t.phase}`);
+          phaseLabelEl.classList.add(`phase-${t.phase}`);
+        } else {
+          phaseLabelEl.hidden = true;
+          roundInfoEl.hidden = true;
+        }
+      },
+      (connected) => {
+        document.getElementById("conn-status").textContent = connected ? "" : "Reconnecting…";
+      }
+    );
+
+    document.getElementById("close-btn").onclick = () => send({ action: "quit_kiosk" });
+  </script>
+</body>
+</html>

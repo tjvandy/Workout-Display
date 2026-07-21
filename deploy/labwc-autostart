@@ -1,0 +1,7 @@
+# Raspberry Pi OS Bookworm defaults to Wayland/labwc, so the old X11
+# ~/.config/lxsession/LXDE-pi/autostart mechanism does not apply here.
+#
+# Append this line to ~/.config/labwc/autostart (create the file if it
+# doesn't exist), adjusting the path to match where the project lives:
+
+/home/pi/workout-display/deploy/kiosk-launch.sh &

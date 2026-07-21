@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Workout Display
+Comment=Launch the workout display kiosk (time, timer, heart rate)
+Exec=/home/pi/workout-display/deploy/kiosk-launch.sh
+Icon=video-display
+Terminal=false
+Categories=Utility;
